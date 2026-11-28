@@ -239,14 +239,15 @@
 
     function setMode(next) {
         mode = next;
+        // The selected tab is styled from aria-selected, so the visual and
+        // accessible states can't disagree.
         els.modeButtons.forEach((btn) => {
             const on = btn.dataset.mode === next;
-            btn.classList.toggle('active', on);
             btn.setAttribute('aria-selected', String(on));
             btn.tabIndex = on ? 0 : -1;
         });
-        els.panels.now.classList.toggle('active', next === 'now');
-        els.panels.plan.classList.toggle('active', next === 'plan');
+        els.panels.now.hidden = next !== 'now';
+        els.panels.plan.hidden = next !== 'plan';
     }
 
     // --- validation (mirrors the server's rules, with friendlier wording) ---

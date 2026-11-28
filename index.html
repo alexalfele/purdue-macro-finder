@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Build a Purdue dining court meal that hits your protein, carb, and fat targets from what is actually being served, and see where and when to get it.">
+    <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#f2efe6" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
     <title>Purdue Macro Finder</title>
@@ -31,19 +32,19 @@
         <div class="app-container">
             <form id="meal-form" class="controls-panel" novalidate>
                 <div class="tabs" role="tablist" aria-label="When do you want to eat?">
-                    <button type="button" class="tab-button active" id="mode-now" data-mode="now"
-                            role="tab" aria-selected="true" aria-controls="when-now">Right now</button>
+                    <button type="button" class="tab-button" id="mode-now" data-mode="now"
+                            role="tab" aria-selected="true">Right now</button>
                     <button type="button" class="tab-button" id="mode-plan" data-mode="plan"
-                            role="tab" aria-selected="false" aria-controls="when-plan" tabindex="-1">Plan ahead</button>
+                            role="tab" aria-selected="false" tabindex="-1">Plan ahead</button>
                 </div>
 
-                <div id="when-now" class="tab-content active" role="tabpanel" aria-labelledby="mode-now">
+                <div id="when-now" class="tab-content" role="tabpanel" aria-labelledby="mode-now" tabindex="0">
                     <p class="muted-small mode-note">
                         Uses only the meals being served right now, by each dining court's posted hours.
                     </p>
                 </div>
 
-                <div id="when-plan" class="tab-content" role="tabpanel" aria-labelledby="mode-plan">
+                <div id="when-plan" class="tab-content" role="tabpanel" aria-labelledby="mode-plan" hidden>
                     <div class="date-picker-row">
                         <label for="meal-date">Date</label>
                         <input type="date" id="meal-date">
@@ -141,7 +142,7 @@
                 </div>
 
                 <div id="loading-spinner" class="hidden">
-                    <div class="spinner" aria-hidden="true"></div>
+                    <progress class="loading-spinner" aria-labelledby="loading-text"></progress>
                     <p id="loading-text">Finding your meal.</p>
                 </div>
 
