@@ -565,8 +565,8 @@ class TestSecurityHardening(unittest.TestCase):
             self.assertIn("?v=", url)
 
     def test_static_assets_are_gzipped_when_accepted(self):
-        plain = self.client.get("/static/chart.umd.min.js")
-        zipped = self.client.get("/static/chart.umd.min.js", headers={"Accept-Encoding": "gzip, br"})
+        plain = self.client.get("/static/app.js")
+        zipped = self.client.get("/static/app.js", headers={"Accept-Encoding": "gzip, br"})
         self.assertIsNone(plain.headers.get("Content-Encoding"))
         self.assertEqual(zipped.headers.get("Content-Encoding"), "gzip")
         self.assertLess(len(zipped.get_data()), len(plain.get_data()) / 2)
