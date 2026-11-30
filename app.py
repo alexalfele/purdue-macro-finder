@@ -22,7 +22,7 @@ ENV_FILE = os.path.join(APP_ROOT, ".env")
 # The only static files served. Everything else in the project directory
 # (source, .env, caches) stays unreachable over HTTP.
 STATIC_FILES = {
-    "app.css", "app.js", "legal.css", "chart.umd.min.js",
+    "app.css", "app.js", "legal.css",
     "manifest.webmanifest", "favicon.svg", "icon-192.png", "icon-512.png",
     "apple-touch-icon.png",
 }
@@ -60,7 +60,7 @@ app = Flask(__name__, static_folder=None)
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 logging.basicConfig(level=logging.INFO)
 
-# Every script and style is a file served by this app (Chart.js included), so
+# Every script and style is a file served by this app, so
 # the policy needs neither 'unsafe-inline' nor any third-party origin.
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "

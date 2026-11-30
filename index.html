@@ -15,9 +15,6 @@
     <link rel="manifest" href="/static/manifest.webmanifest?v=__ASSET_VERSION__">
     <meta name="apple-mobile-web-app-title" content="Macro Finder">
     <link rel="stylesheet" href="/static/app.css?v=__ASSET_VERSION__">
-    <!-- Chart.js 4.6.1 (MIT), self-hosted so no third party sees visitors and
-         the CSP can allow scripts from this origin only. -->
-    <script src="/static/chart.umd.min.js?v=__ASSET_VERSION__" defer></script>
     <script src="/static/app.js?v=__ASSET_VERSION__" defer></script>
 </head>
 <body>
@@ -64,18 +61,28 @@
                     <summary>Target macros</summary>
                     <div class="macro-grid">
                         <div>
-                            <label for="target-protein">Protein (g)</label>
-                            <input type="number" id="target-protein" value="40" min="0" max="500" step="any" inputmode="decimal">
+                            <label for="target-protein">Protein</label>
+                            <div class="unit-input">
+                                <input type="number" id="target-protein" value="40" min="0" max="500" step="any" inputmode="decimal" aria-describedby="unit-grams">
+                                <span class="unit" aria-hidden="true">g</span>
+                            </div>
                         </div>
                         <div>
-                            <label for="target-carbs">Carbs (g)</label>
-                            <input type="number" id="target-carbs" value="60" min="0" max="500" step="any" inputmode="decimal">
+                            <label for="target-carbs">Carbs</label>
+                            <div class="unit-input">
+                                <input type="number" id="target-carbs" value="60" min="0" max="500" step="any" inputmode="decimal" aria-describedby="unit-grams">
+                                <span class="unit" aria-hidden="true">g</span>
+                            </div>
                         </div>
                         <div>
-                            <label for="target-fat">Fat (g)</label>
-                            <input type="number" id="target-fat" value="20" min="0" max="500" step="any" inputmode="decimal">
+                            <label for="target-fat">Fat</label>
+                            <div class="unit-input">
+                                <input type="number" id="target-fat" value="20" min="0" max="500" step="any" inputmode="decimal" aria-describedby="unit-grams">
+                                <span class="unit" aria-hidden="true">g</span>
+                            </div>
                         </div>
                     </div>
+                    <span id="unit-grams" class="visually-hidden">grams</span>
                     <p id="target-kcal" class="muted-small kcal-estimate" aria-live="polite"></p>
                 </details>
 
@@ -120,8 +127,12 @@
                     </div>
                 </details>
 
-                <div class="cta-footer">
+                <!-- A direct child of the form, so on phones it can stick to the
+                     bottom of the screen for the whole length of the form. -->
+                <div class="cta-sticky">
                     <button type="submit" id="generate-button" class="cta-button">Find a meal</button>
+                </div>
+                <div class="cta-footer">
                     <div class="secondary-actions">
                         <button type="button" id="reset-button" class="secondary-button">Clear</button>
                         <button type="button" id="share-button" class="secondary-button">Copy link</button>
@@ -134,7 +145,7 @@
                 <div id="results-placeholder">
                     <p id="placeholder-text">
                         Set your targets, then select Find a meal. The plate, where to get it,
-                        and its macro breakdown appear here.
+                        and how close it comes to your targets appear here.
                     </p>
                     <p id="placeholder-action" class="hidden">
                         <button type="button" id="switch-to-plan" class="link-button">Plan a later meal instead</button>
@@ -153,19 +164,11 @@
                     <p id="result-match" class="match"></p>
 
                     <div class="section">
-                        <table class="totals-table">
-                            <caption class="visually-hidden">Plate totals compared with your targets</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col"><span class="visually-hidden">Row</span></th>
-                                    <th scope="col">Protein</th>
-                                    <th scope="col">Carbs</th>
-                                    <th scope="col">Fat</th>
-                                    <th scope="col">Calories</th>
-                                </tr>
-                            </thead>
-                            <tbody id="totals-body"></tbody>
-                        </table>
+                        <h3 class="visually-hidden">Plate compared with your targets</h3>
+                        <!-- Bullet bars: the plate's grams as a bar, the target as a tick.
+                             Every bar's numbers are in its text, so the bars are decoration. -->
+                        <ul id="fit-list" class="fit-list"></ul>
+                        <p id="fit-kcal" class="fit-kcal"></p>
                         <p id="nutrition-extra" class="nutrition-extra"></p>
                     </div>
 
@@ -175,13 +178,6 @@
                         <div id="left-off" class="left-off hidden">
                             <span class="left-off-label">Left off:</span>
                             <ul id="left-off-list"></ul>
-                        </div>
-                    </div>
-
-                    <div class="section" id="chart-section">
-                        <h3>Macro breakdown</h3>
-                        <div class="chart-container">
-                            <canvas id="macro-chart" role="img" aria-label="Share of calories from protein, carbs, and fat"></canvas>
                         </div>
                     </div>
 

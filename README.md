@@ -22,6 +22,8 @@ targets, from what is actually on the menu, and tells you where and when to get 
 - **Diet and allergen filters.** Vegetarian and vegan, and avoid gluten/wheat, milk, eggs,
   soy, peanuts, tree nuts, fish, shellfish, sesame, or coconut, using Purdue's allergen
   tags. Each item lists what it contains. Plus a free-text list of foods to skip.
+- **See the fit at a glance.** Each macro gets a bar with your target marked on it and
+  how many grams over or under the plate lands; every item shows its calories.
 - **More than macros.** Live calorie estimate for your targets; each plate also reports
   fiber, sugar, saturated fat, and sodium.
 - **Consistent.** The same search always returns the same plate, so a shared link shows
@@ -85,9 +87,8 @@ GitHub Actions runs the test suite on every push and pull request
 
 - Only explicit routes are served: the three pages and an allow-list of files in
   `static/`. Source files, `.env`, and caches are not reachable over HTTP.
-- Strict Content Security Policy with no `'unsafe-inline'` and no third-party origins;
-  Chart.js 4.6.1 is self-hosted (`static/chart.umd.min.js`, MIT licensed), so visitors'
-  browsers contact no other site.
+- Strict Content Security Policy with no `'unsafe-inline'` and no third-party origins,
+  and no third-party scripts at all, so visitors' browsers contact no other site.
 - HSTS, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`, COOP, and a restrictive
   Permissions-Policy on every response; API responses are `no-store`.
 - Per-IP rate limits on the API, and validation of every request field.
@@ -100,7 +101,7 @@ app.py                 Flask app: routes, validation, headers, static serving
 meal_finder_engine.py  Menu fetching/caching, optimizer, "right now" logic
 config.py              Tunables: weights, limits, cache TTLs, time zone, courts
 index.html             Main page (markup only)
-static/                app.js, app.css, legal.css, chart.umd.min.js, manifest and icons
+static/                app.js, app.css, legal.css, manifest and icons
 terms.html, privacy.html
 test_file.py           Unit and HTTP tests
 render.yaml, Procfile  Deployment

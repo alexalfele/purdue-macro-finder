@@ -32,13 +32,12 @@
         note: $('result-note'),
         where: $('result-where'),
         match: $('result-match'),
-        totals: $('totals-body'),
+        fitList: $('fit-list'),
+        fitKcal: $('fit-kcal'),
         nutritionExtra: $('nutrition-extra'),
         items: $('meal-plan-items'),
         leftOff: $('left-off'),
         leftOffList: $('left-off-list'),
-        chartSection: $('chart-section'),
-        chart: $('macro-chart'),
         optionsSection: $('options-section'),
         options: $('options-list'),
         freshness: $('freshness'),
@@ -55,7 +54,6 @@
     const REQUEST_TIMEOUT_MS = 30000;
 
     let mode = 'now';
-    let chart = null;
     let retryTimer = null;
     let retries = 0;
     let current = null;   // last successful result from the API
@@ -107,10 +105,6 @@
     function updateKcal() {
         const kcal = estimateKcal({ p: readGrams(els.protein), c: readGrams(els.carbs), f: readGrams(els.fat) });
         els.targetKcal.textContent = kcal > 0 ? `About ${kcal.toLocaleString()} kcal` : '';
-    }
-
-    function cssVar(name) {
-        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     }
 
     function setStatus(text, kind = 'info') {
@@ -431,11 +425,10 @@
         els.note.classList.toggle('hidden', !current.upcoming);
         renderWhere(els.where, option);
         renderMatch(option.totals, current.targets);
-        renderTotals(option.totals, current.targets);
+        renderFit(option.totals, current.targets);
         renderExtraNutrition(option.totals);
         renderItems(option.plan);
         renderLeftOff(current.exclude || []);
-        renderChart(option.totals);
         renderOptions();
         renderFreshness(current.menu_updated);
 
@@ -471,26 +464,73 @@
             : `Within ${miss} g of every target. This is the closest plate on the menu.`;
     }
 
-    function renderTotals(totals, targets) {
-        els.totals.textContent = '';
-        const addRow = (label, m, calories, className) => {
-            const tr = document.createElement('tr');
-            if (className) tr.className = className;
-            const th = document.createElement('th');
-            th.scope = 'row';
-            th.textContent = label;
-            tr.appendChild(th);
-            [grams(m.p), grams(m.c), grams(m.f), calories].forEach((value) => {
-                const td = document.createElement('td');
-                td.textContent = value;
-                tr.appendChild(td);
-            });
-            els.totals.appendChild(tr);
-        };
+    // Within this many grams counts as hitting a target.
+    const ON_TARGET_G = 2;
+
+    // One bullet bar per macro: the plate as a bar, the target as a tick.
+    // Each row has its own scale with the target at 80% of the track, so the
+    // ticks line up and "short of the line" or "past it" reads at a glance.
+    function renderFit(totals, targets) {
+        els.fitList.textContent = '';
+        const goal = targets || totals;
+        [['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat']].forEach(([key, label]) => {
+            const plate = totals[key] || 0;
+            const target = goal[key] || 0;
+            const scale = Math.max(target / 0.8, plate / 0.98, 1);
+            const delta = Math.round(plate - target);
+            const on = Math.abs(plate - target) <= ON_TARGET_G;
+
+            const li = document.createElement('li');
+            li.className = `fit-row${on ? ' is-on' : ''}`;
+
+            const name = document.createElement('span');
+            name.className = 'fit-name';
+            name.textContent = label;
+
+            const value = document.createElement('span');
+            value.className = 'fit-value';
+            const strong = document.createElement('strong');
+            strong.textContent = grams(plate);
+            value.appendChild(strong);
+            if (targets) {
+                const of = document.createElement('span');
+                of.className = 'fit-of';
+                of.textContent = ` of ${grams(target)}`;
+                value.appendChild(of);
+            }
+
+            const status = document.createElement('span');
+            status.className = 'fit-delta';
+            status.textContent = !targets ? ''
+                : on ? 'On target'
+                    : delta > 0 ? `${delta} g over` : `${-delta} g under`;
+
+            // Positions are set through the CSSOM, which the strict CSP allows
+            // (it blocks style attributes, not element.style).
+            const bar = document.createElement('span');
+            bar.className = 'fit-bar';
+            bar.setAttribute('aria-hidden', 'true');
+            const fill = document.createElement('span');
+            fill.className = 'fit-fill';
+            fill.style.setProperty('--fill', String(Math.min(plate / scale, 1)));
+            bar.appendChild(fill);
+            if (targets) {
+                const tick = document.createElement('span');
+                tick.className = 'fit-target';
+                tick.style.setProperty('--at', `${(target / scale) * 100}%`);
+                bar.appendChild(tick);
+            }
+
+            li.append(name, value, status, bar);
+            els.fitList.appendChild(li);
+        });
+
         // Plate calories come from Purdue's labels; a target has none, so
         // estimate it from its macros.
-        addRow('Plate', totals, String(totals.cal != null ? Math.round(totals.cal) : estimateKcal(totals)));
-        if (targets) addRow('Target', targets, `~${estimateKcal(targets)}`, 'target-row');
+        const kcal = totals.cal != null ? Math.round(totals.cal) : estimateKcal(totals);
+        els.fitKcal.textContent = targets
+            ? `${kcal.toLocaleString()} kcal on the plate, against about ${estimateKcal(targets).toLocaleString()} for your targets.`
+            : `${kcal.toLocaleString()} kcal on the plate.`;
     }
 
     // Reported, not optimized: "Also 9 g fiber · 21 g sugar · ...".
@@ -605,11 +645,19 @@
             side.className = 'item-side';
             const macros = document.createElement('div');
             macros.className = 'item-macros';
-            [['p', 'P'], ['c', 'C'], ['f', 'F']].forEach(([key, letter]) => {
+            [['p', 'P', 'protein'], ['c', 'C', 'carbs'], ['f', 'F', 'fat']].forEach(([key, letter, word]) => {
                 const span = document.createElement('span');
-                span.textContent = `${letter} ${grams((item[key] || 0) * servings)}`;
+                const amount = grams((item[key] || 0) * servings);
+                span.textContent = `${letter} ${amount}`;
+                span.setAttribute('aria-label', `${amount} ${word}`);
                 macros.appendChild(span);
             });
+            if (item.cal != null) {
+                const kcal = document.createElement('span');
+                kcal.className = 'item-kcal';
+                kcal.textContent = `${Math.round(item.cal * servings)} kcal`;
+                macros.appendChild(kcal);
+            }
             const swap = document.createElement('button');
             swap.type = 'button';
             swap.className = 'swap-button';
@@ -622,52 +670,6 @@
 
             row.append(info, side);
             els.items.appendChild(row);
-        });
-    }
-
-    function renderChart(totals) {
-        if (chart) {
-            chart.destroy();
-            chart = null;
-        }
-        // If the CDN is blocked or offline, show everything except the chart.
-        if (typeof window.Chart !== 'function') {
-            els.chartSection.classList.add('hidden');
-            return;
-        }
-        els.chartSection.classList.remove('hidden');
-        const { p = 0, c = 0, f = 0 } = totals;
-        chart = new window.Chart(els.chart.getContext('2d'), {
-            type: 'pie',
-            data: {
-                labels: [`Protein (${grams(p)})`, `Carbs (${grams(c)})`, `Fat (${grams(f)})`],
-                datasets: [{
-                    data: [p * 4, c * 4, f * 9],
-                    backgroundColor: [cssVar('--chart-p'), cssVar('--chart-c'), cssVar('--chart-f')],
-                    borderColor: cssVar('--surface'),
-                    borderWidth: 2,
-                }],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: true,
-                animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { color: cssVar('--ink'), font: { size: 12 }, boxWidth: 12 },
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: (ctx) => {
-                                const total = ctx.chart.getDatasetMeta(0).total;
-                                const pct = total ? Math.round((ctx.parsed / total) * 100) : 0;
-                                return `${ctx.label}: ${pct}% of calories`;
-                            },
-                        },
-                    },
-                },
-            },
         });
     }
 
@@ -756,7 +758,6 @@
         clearTimeout(retryTimer);
         forget();
         apply(DEFAULTS);
-        if (chart) { chart.destroy(); chart = null; }
         current = null;
         history.replaceState(null, '', location.pathname);
         showMessage('Cleared. Your saved settings were removed from this browser.');
@@ -765,11 +766,6 @@
     els.share.addEventListener('click', copyLink);
 
     [els.protein, els.carbs, els.fat].forEach((input) => input.addEventListener('input', updateKcal));
-
-    // Redraw the chart in the new palette when the system theme changes.
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-        if (current) renderChart(currentOption().totals);
-    });
 
     // --- start ---
 
